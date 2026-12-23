@@ -115,6 +115,38 @@ def test_context_probes_ignore_padding(embeddings, name):
         torch.testing.assert_close(probe(h, mask), probe(padded, padded_mask)[:4], atol=1e-4, rtol=1e-4)
 
 
+@pytest.mark.parametrize("name", ["embedding_mlp", "transformer"])
+def test_interrupted_training_continues_to_the_same_weights(embeddings, name, tmp_path):
+    data = fake_layer(embeddings, [10, 6, 8, 12])
+
+    def run(checkpoint, stop_after=None):
+        torch.manual_seed(0)
+        probe = build_probe(name, embeddings)
+        seen = []
+
+        def log(row):
+            seen.append(row)
+            if stop_after and len(seen) > stop_after:
+                raise KeyboardInterrupt
+
+        history = train_probe(probe, data, epochs=4, lr=1e-3, cosine=True, batch_tokens=12,
+                              checkpoint=checkpoint, log=log)
+        return torch.cat([p.detach().flatten() for p in probe.parameters()]), history
+
+    expected, _ = run(None)
+    path = tmp_path / "probe.checkpoint"
+    with pytest.raises(KeyboardInterrupt):  # stops in epoch 3, before that epoch is saved
+        run(path, stop_after=2)
+    torch.rand(7)  # the restarted process has a different random state
+    resumed, history = run(path)
+    assert [row["epoch"] for row in history] == [1, 2, 3, 4]
+    torch.testing.assert_close(resumed, expected)
+
+    history = train_probe(build_probe(name, embeddings), data, epochs=1, lr=1e-2, batch_tokens=12,
+                          checkpoint=path, log=lambda _: None)
+    assert len(history) == 1  # other settings, so the old checkpoint is not used
+
+
 def test_score_counts():
     data = TokenStates(np.zeros((6, 1), np.float16), np.array([101, 7, 102, 101, 8, 102]), np.array([0, 3, 6]))
     result = score(np.array([101, 7, 102, 101, 9, 102]), data, train_ids=np.array([7]))

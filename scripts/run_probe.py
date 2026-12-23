@@ -3,7 +3,6 @@
 import argparse
 import json
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
@@ -56,7 +55,11 @@ if not args.stream:
 embeddings = torch.from_numpy(np.load(args.cache / "embeddings.npy"))
 probe = build_probe(args.probe, embeddings).to(args.device)
 
-started = time.time()
+suffix = "" if recipe_name == default_recipe else f"_{recipe_name}"
+name = f"layer{args.layer}_{args.probe}{suffix}{args.tag}"
+(args.cache / "probes").mkdir(exist_ok=True)
+checkpoint = args.cache / "probes" / f"{name}.checkpoint"  # delete this to retrain from scratch
+
 record = {"probe": args.probe, "layer": args.layer, "train_tokens": len(train), "seed": args.seed,
           "recipe": {"name": recipe_name, **recipe}, "parameters": sum(p.numel() for p in probe.parameters())}
 if hasattr(probe, "fit_least_squares"):
@@ -72,8 +75,8 @@ if recipe["epochs"]:
     if "batch_passages" in recipe:
         recipe["batch_tokens"] = round(recipe.pop("batch_passages") * len(train) / train.n_passages)
     record["history"] = train_probe(probe, train, device=args.device, seed=args.seed,
-                                    log=lambda row: print(row, flush=True), **recipe)
-record["train_seconds"] = round(time.time() - started, 1)
+                                    checkpoint=checkpoint, log=lambda row: print(row, flush=True), **recipe)
+record["train_seconds"] = round(sum(row["seconds"] for row in record.get("history", [])), 1)
 
 record["scores"] = {}
 for split in args.splits:
@@ -81,9 +84,7 @@ for split in args.splits:
     record["scores"][split] = score(predict(probe, data, device=args.device), data, train.ids)
     print(split, record["scores"][split], flush=True)
 
-suffix = "" if recipe_name == default_recipe else f"_{recipe_name}"
-name = f"layer{args.layer}_{args.probe}{suffix}{args.tag}"
 args.results.mkdir(parents=True, exist_ok=True)
 (args.results / f"{name}.json").write_text(json.dumps(record, indent=2) + "\n")
-(args.cache / "probes").mkdir(exist_ok=True)
 torch.save(probe.state_dict(), args.cache / "probes" / f"{name}.pt")
+checkpoint.unlink(missing_ok=True)

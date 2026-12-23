@@ -1,7 +1,9 @@
 """Train a probe on cached hidden states."""
 
 import math
+import os
 import time
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -39,8 +41,8 @@ def plan_steps(data: TokenStates, uses_context: bool, batch_tokens: int, rng) ->
 
 
 def load_batches(data: TokenStates, step: np.ndarray, uses_context: bool, device: str,
-                 micro_tokens: int = 8192):
-    """Yield (inputs, ids) pieces of one step, small enough for a 12 GB GPU."""
+                 micro_tokens: int = 4096):
+    """Yield (inputs, ids) pieces of one step, small enough for a 12 GB GPU to spare some memory."""
     size = max(1, micro_tokens * data.n_passages // len(data)) if uses_context else micro_tokens
     for start in range(0, len(step), size):
         index = step[start:start + size]
@@ -52,9 +54,16 @@ def load_batches(data: TokenStates, step: np.ndarray, uses_context: bool, device
             yield (h.to(device),), torch.from_numpy(data.ids[index]).to(device)
 
 
+def save_checkpoint(path: Path, state: dict) -> None:
+    partial = path.with_suffix(".part")
+    torch.save(state, partial)
+    os.replace(partial, path)  # a crash while saving leaves the previous checkpoint intact
+
+
 def train_probe(probe, data: TokenStates, epochs: int, lr: float, weight_decay: float = 0.01,
                 batch_tokens: int = 4096, cosine: bool = False, device: str = "cpu",
-                seed: int = 42, log=print) -> list[dict]:
+                seed: int = 42, checkpoint: Path | None = None, log=print) -> list[dict]:
+    """Train in place. With a checkpoint path, save after every epoch and continue from there."""
     rng = np.random.default_rng(seed)
     probe.to(device).train()
     optimizer = torch.optim.AdamW(probe.parameters(), lr=lr, weight_decay=weight_decay)
@@ -63,8 +72,27 @@ def train_probe(probe, data: TokenStates, epochs: int, lr: float, weight_decay: 
         optimizer, lambda step: 0.5 * (1 + math.cos(math.pi * step / total_steps)) if cosine else 1.0)
     lengths = np.diff(data.offsets)
 
-    history = []
-    for epoch in range(epochs):
+    settings = {"epochs": epochs, "lr": lr, "weight_decay": weight_decay, "batch_tokens": batch_tokens,
+                "cosine": cosine, "seed": seed, "tokens": len(data)}
+    history, state = [], None
+    if checkpoint and checkpoint.exists():
+        # Written by this function, so it is safe to unpickle the generator state.
+        state = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        if state["settings"] != settings:
+            log("ignoring a checkpoint made with other settings")
+            state = None
+    if state:
+        probe.load_state_dict(state["probe"])
+        optimizer.load_state_dict(state["optimizer"])
+        schedule.load_state_dict(state["schedule"])
+        rng.bit_generator.state = state["numpy_rng"]
+        torch.set_rng_state(state["torch_rng"])
+        if state["cuda_rng"] is not None:
+            torch.cuda.set_rng_state(state["cuda_rng"])
+        history = state["history"]
+        log(f"continuing after epoch {len(history)}")
+
+    for epoch in range(len(history), epochs):
         started, loss_sum, correct, seen = time.time(), 0.0, 0, 0
         for step in plan_steps(data, probe.uses_context, batch_tokens, rng):
             step_tokens = int(lengths[step].sum()) if probe.uses_context else len(step)
@@ -82,4 +110,12 @@ def train_probe(probe, data: TokenStates, epochs: int, lr: float, weight_decay: 
         history.append({"epoch": epoch + 1, "loss": loss_sum / seen, "accuracy": correct / seen,
                         "seconds": round(time.time() - started, 1)})
         log(history[-1])
+        if checkpoint:
+            save_checkpoint(checkpoint, {
+                "settings": settings,
+                "probe": probe.state_dict(), "optimizer": optimizer.state_dict(),
+                "schedule": schedule.state_dict(), "history": history,
+                "numpy_rng": rng.bit_generator.state, "torch_rng": torch.get_rng_state(),
+                "cuda_rng": torch.cuda.get_rng_state() if device == "cuda" else None,
+            })
     return history
