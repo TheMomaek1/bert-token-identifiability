@@ -1,0 +1,157 @@
+{
+  "probe": "transformer",
+  "layer": 12,
+  "train_tokens": 5755662,
+  "seed": 42,
+  "recipe": {
+    "name": "notebook",
+    "epochs": 15,
+    "lr": 0.0001,
+    "cosine": false,
+    "batch_passages": 128
+  },
+  "parameters": 37648698,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 4.8528130364881115,
+      "accuracy": 0.45257730561662585,
+      "seconds": 146.6
+    },
+    {
+      "epoch": 2,
+      "loss": 2.0497330796632185,
+      "accuracy": 0.7641127988405156,
+      "seconds": 164.3
+    },
+    {
+      "epoch": 3,
+      "loss": 1.1047194389289834,
+      "accuracy": 0.8819524148568836,
+      "seconds": 161.3
+    },
+    {
+      "epoch": 4,
+      "loss": 0.6478381339082884,
+      "accuracy": 0.9386555360617076,
+      "seconds": 151.3
+    },
+    {
+      "epoch": 5,
+      "loss": 0.3975492938502853,
+      "accuracy": 0.9679774455136525,
+      "seconds": 215.4
+    },
+    {
+      "epoch": 6,
+      "loss": 0.2511517041313503,
+      "accuracy": 0.9833294588876136,
+      "seconds": 245.9
+    },
+    {
+      "epoch": 7,
+      "loss": 0.16336124313523193,
+      "accuracy": 0.9911506269826129,
+      "seconds": 201.1
+    },
+    {
+      "epoch": 8,
+      "loss": 0.10997414412125245,
+      "accuracy": 0.9951081213594544,
+      "seconds": 309.9
+    },
+    {
+      "epoch": 9,
+      "loss": 0.07693968742569302,
+      "accuracy": 0.9971532379767957,
+      "seconds": 148.9
+    },
+    {
+      "epoch": 10,
+      "loss": 0.056049100227794406,
+      "accuracy": 0.9982359978747883,
+      "seconds": 155.3
+    },
+    {
+      "epoch": 11,
+      "loss": 0.04221632765596322,
+      "accuracy": 0.9988310640895869,
+      "seconds": 290.5
+    },
+    {
+      "epoch": 12,
+      "loss": 0.032904747759642236,
+      "accuracy": 0.9991837602694529,
+      "seconds": 149.2
+    },
+    {
+      "epoch": 13,
+      "loss": 0.026254399669428857,
+      "accuracy": 0.9994264777883065,
+      "seconds": 130.1
+    },
+    {
+      "epoch": 14,
+      "loss": 0.02138718547254659,
+      "accuracy": 0.9995826718108186,
+      "seconds": 235.9
+    },
+    {
+      "epoch": 15,
+      "loss": 0.017758665782774855,
+      "accuracy": 0.9996872644710547,
+      "seconds": 218.0
+    }
+  ],
+  "train_seconds": 2923.7,
+  "scores": {
+    "val": {
+      "accuracy": 0.9988897956782907,
+      "accuracy_low": 0.9986981654213166,
+      "accuracy_high": 0.9990532446718597,
+      "errors": 151,
+      "tokens": 136011,
+      "accuracy_with_special": 0.9988978987088628,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 1,
+      "exact_passages": 0.792,
+      "passages": 500
+    },
+    "wikipedia": {
+      "accuracy": 0.9987726118720494,
+      "accuracy_low": 0.9987135733976044,
+      "accuracy_high": 0.9988289440479488,
+      "errors": 1738,
+      "tokens": 1416015,
+      "accuracy_with_special": 0.9987741944079983,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 72,
+      "exact_passages": 0.7442419387141999,
+      "passages": 4993
+    },
+    "dbpedia": {
+      "accuracy": 0.9797233222494007,
+      "accuracy_low": 0.9791584580866175,
+      "accuracy_high": 0.9802731854451477,
+      "errors": 4982,
+      "tokens": 245701,
+      "accuracy_with_special": 0.9803472537001636,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 4096,
+      "exact_passages": 0.7076461769115442,
+      "passages": 4002
+    },
+    "imdb": {
+      "accuracy": 0.9955671321750604,
+      "accuracy_low": 0.9953191343500772,
+      "accuracy_high": 0.9958020461977867,
+      "errors": 1290,
+      "tokens": 291008,
+      "accuracy_with_special": 0.9955950440836533,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 76,
+      "exact_passages": 0.381201044386423,
+      "passages": 1149
+    }
+  }
+}

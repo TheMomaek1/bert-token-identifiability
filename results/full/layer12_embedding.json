@@ -1,0 +1,103 @@
+{
+  "probe": "embedding",
+  "layer": 12,
+  "train_tokens": 5755662,
+  "seed": 42,
+  "recipe": {
+    "name": "new",
+    "epochs": 4,
+    "lr": 0.001,
+    "cosine": true,
+    "batch_tokens": 4096
+  },
+  "parameters": 590593,
+  "least_squares_only": {
+    "accuracy": 0.5811956385880553,
+    "accuracy_low": 0.5785713623784884,
+    "accuracy_high": 0.5838153282221938,
+    "errors": 56962,
+    "tokens": 136011,
+    "accuracy_with_special": 0.5835297895789389,
+    "unseen_accuracy": 0.0,
+    "unseen_tokens": 1,
+    "exact_passages": 0.0,
+    "passages": 500
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.30980748285488524,
+      "accuracy": 0.9844483571133955,
+      "seconds": 50.9
+    },
+    {
+      "epoch": 2,
+      "loss": 0.015676544511515064,
+      "accuracy": 0.9989881268219016,
+      "seconds": 48.3
+    },
+    {
+      "epoch": 3,
+      "loss": 0.006784824977038166,
+      "accuracy": 0.9995936175543317,
+      "seconds": 48.4
+    },
+    {
+      "epoch": 4,
+      "loss": 0.0040793446097735974,
+      "accuracy": 0.9998828979186061,
+      "seconds": 48.5
+    }
+  ],
+  "train_seconds": 212.1,
+  "scores": {
+    "val": {
+      "accuracy": 0.9995368021704127,
+      "accuracy_low": 0.9994074736914172,
+      "accuracy_high": 0.9996379128379307,
+      "errors": 63,
+      "tokens": 136011,
+      "accuracy_with_special": 0.9995401829050222,
+      "unseen_accuracy": 1.0,
+      "unseen_tokens": 1,
+      "exact_passages": 0.898,
+      "passages": 500
+    },
+    "wikipedia": {
+      "accuracy": 0.999593224648044,
+      "accuracy_low": 0.999558628443861,
+      "accuracy_high": 0.999625110101105,
+      "errors": 576,
+      "tokens": 1416015,
+      "accuracy_with_special": 0.9995918656438529,
+      "unseen_accuracy": 0.9861111111111112,
+      "unseen_tokens": 72,
+      "exact_passages": 0.8960544762667735,
+      "passages": 4993
+    },
+    "dbpedia": {
+      "accuracy": 0.9957957029071921,
+      "accuracy_low": 0.9955319863082422,
+      "accuracy_high": 0.9960439159551343,
+      "errors": 1033,
+      "tokens": 245701,
+      "accuracy_with_special": 0.9959283419719753,
+      "unseen_accuracy": 0.787841796875,
+      "unseen_tokens": 4096,
+      "exact_passages": 0.8250874562718641,
+      "passages": 4002
+    },
+    "imdb": {
+      "accuracy": 0.9988282109082912,
+      "accuracy_low": 0.9986971517323818,
+      "accuracy_high": 0.9989461001840035,
+      "errors": 341,
+      "tokens": 291008,
+      "accuracy_with_special": 0.9988373916660416,
+      "unseen_accuracy": 0.9210526315789473,
+      "unseen_tokens": 76,
+      "exact_passages": 0.7589208006962577,
+      "passages": 1149
+    }
+  }
+}

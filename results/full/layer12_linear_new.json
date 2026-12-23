@@ -1,0 +1,91 @@
+{
+  "probe": "linear",
+  "layer": 12,
+  "train_tokens": 5755662,
+  "seed": 42,
+  "recipe": {
+    "name": "new",
+    "epochs": 4,
+    "lr": 0.001,
+    "cosine": true,
+    "batch_tokens": 4096
+  },
+  "parameters": 23471418,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.8339658619558308,
+      "accuracy": 0.9124712326748861,
+      "seconds": 36.2
+    },
+    {
+      "epoch": 2,
+      "loss": 0.05498074099354618,
+      "accuracy": 0.9960949756952372,
+      "seconds": 35.4
+    },
+    {
+      "epoch": 3,
+      "loss": 0.02272829511292108,
+      "accuracy": 0.9989985513395332,
+      "seconds": 35.4
+    },
+    {
+      "epoch": 4,
+      "loss": 0.016086455552999084,
+      "accuracy": 0.9994051075271619,
+      "seconds": 35.4
+    }
+  ],
+  "train_seconds": 143.2,
+  "scores": {
+    "val": {
+      "accuracy": 0.9944857401239605,
+      "accuracy_low": 0.9940779707995819,
+      "accuracy_high": 0.9948655769610177,
+      "errors": 750,
+      "tokens": 136011,
+      "accuracy_with_special": 0.9945259869645503,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 1,
+      "exact_passages": 0.398,
+      "passages": 500
+    },
+    "wikipedia": {
+      "accuracy": 0.9943616416492763,
+      "accuracy_low": 0.9942369627933215,
+      "accuracy_high": 0.9944836381402417,
+      "errors": 7984,
+      "tokens": 1416015,
+      "accuracy_with_special": 0.994387100710308,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 72,
+      "exact_passages": 0.35890246344882837,
+      "passages": 4993
+    },
+    "dbpedia": {
+      "accuracy": 0.9721531454898433,
+      "accuracy_low": 0.971495135610541,
+      "accuracy_high": 0.9727963911218325,
+      "errors": 6842,
+      "tokens": 245701,
+      "accuracy_with_special": 0.9730001379554994,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 4096,
+      "exact_passages": 0.5167416291854073,
+      "passages": 4002
+    },
+    "imdb": {
+      "accuracy": 0.9884607983285683,
+      "accuracy_low": 0.9880662639458655,
+      "accuracy_high": 0.9888424365281292,
+      "errors": 3358,
+      "tokens": 291008,
+      "accuracy_with_special": 0.9885307494561993,
+      "unseen_accuracy": 0.0,
+      "unseen_tokens": 76,
+      "exact_passages": 0.13228894691035684,
+      "passages": 1149
+    }
+  }
+}

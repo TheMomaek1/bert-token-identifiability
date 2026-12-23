@@ -1,0 +1,32 @@
+{
+  "model": "bert-base-uncased",
+  "source": "wikicorpus",
+  "seed": 42,
+  "splits": {
+    "train": {
+      "documents": 20000,
+      "passages": 19964,
+      "tokens": 5755662
+    },
+    "val": {
+      "documents": 500,
+      "passages": 500,
+      "tokens": 137011
+    },
+    "wikipedia": {
+      "documents": 5000,
+      "passages": 4993,
+      "tokens": 1426001
+    },
+    "dbpedia": {
+      "documents": 4000,
+      "passages": 4002,
+      "tokens": 253705
+    },
+    "imdb": {
+      "documents": 1000,
+      "passages": 1149,
+      "tokens": 293306
+    }
+  }
+}
