@@ -13,7 +13,7 @@ Almost all of it can. On 4,993 Wikipedia articles the probes never saw (1.4 mill
 
 ## What changed from the notebook
 
-This started as a class project notebook, kept in [`notebooks/original_notebook.ipynb`](notebooks/original_notebook.ipynb). Its probes learn a separate output row for each of BERT's 30,522 vocabulary entries. That takes a lot of training, and a word that never appears in the training text can never be predicted.
+This started as a team's class project notebook in December 2025, kept in [`notebooks/original_notebook.ipynb`](notebooks/original_notebook.ipynb). It was rebuilt in December 2026 with new probes, new training and new tests, and every result above comes from the rebuilt version. The notebook's probes learn a separate output row for each of BERT's 30,522 vocabulary entries. That takes a lot of training, and a word that never appears in the training text can never be predicted.
 
 The new probes map a hidden state back into BERT's input embedding space and pick the closest token there. The embedding table is public and already covers the whole vocabulary, so only the map has to be learned. Looking up the nearest input embedding follows [Brunner et al. (2020)](https://arxiv.org/abs/1908.04211). Here the map starts from a least-squares fit and is then trained with cross-entropy.
 
