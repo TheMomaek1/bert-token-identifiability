@@ -1,6 +1,8 @@
 """Read text back from BERT's final hidden states with the trained probe.
 
     python scripts/demo.py "Any sentence you like."
+
+Needs a trained probe: run scripts/full_run.py, or scripts/run_probe.py --layer 12 --probe embedding.
 """
 
 import argparse
@@ -18,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("text")
 parser.add_argument("--model", default="bert-base-uncased")
-parser.add_argument("--weights", type=Path, default=ROOT / "weights" / "layer12_embedding.pt")
+parser.add_argument("--weights", type=Path, default=ROOT / "cache" / "probes" / "layer12_embedding.pt")
 args = parser.parse_args()
 
 tokenizer = AutoTokenizer.from_pretrained(args.model)
