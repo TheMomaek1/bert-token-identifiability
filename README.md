@@ -1,120 +1,27 @@
-# Recovering text from BERT's hidden states
+# Recovering input tokens from BERT hidden states
 
-BERT turns each token of a text into a vector and rewrites that vector at every layer. This project measures how much of the original text can still be read back from those vectors. BERT stays frozen, and a small probe is trained to name the input token from its hidden state.
+How much of the input survives BERT’s final layer? Given one hidden vector per token, a PyTorch probe recovered **99.974% of 1,416,015 held-out Wikipedia tokens**. It reproduced **93.2% of passages** without a single error.
 
-Almost all of it can. On 4,993 Wikipedia articles the probes never saw (1.4 million tokens):
+The probe reuses BERT’s frozen input embeddings. The best context-aware probe made **372 errors**, down from **1,738** for the strongest retrained notebook baseline on the same text. That’s **79% fewer errors**.
 
-- **From layer 5, every token is recovered.** Three different probes make no mistakes at all.
-- **From layer 12, the last one, 99.97% of tokens are recovered**, and 93% of passages come back without a single error.
-- **That is 372 wrong tokens, against 1,738 for the notebook's best probe** trained and tested on the same articles.
-- **The simplest new probe reaches 99.96% at layer 12 with 0.6 million trained weights.** The notebook's best has 37.6 million.
+[Compare all 21 runs](results/comparison.md) · [Inspect the best Wikipedia run](results/full/layer12_embedding_context.json) · [Read the technical report](REPORT.md)
 
-![Wrong tokens per 10,000 at layer 12 for each probe](figures/last_layer_errors.png)
+[![The context probe makes 372 Wikipedia errors. The plain embedding probe recovers 78.8% of unseen DBpedia tokens, versus 56.5% for the context probe.](figures/generalization.png)](results/comparison.md)
 
-## What changed from the notebook
+## Why the smaller probe matters
 
-This started as a team's class project notebook in December 2025, kept in [`notebooks/original_notebook.ipynb`](notebooks/original_notebook.ipynb). It was rebuilt in December 2026 with new probes, new training and new tests, and every result above comes from the rebuilt version. The notebook's probes learn a separate output row for each of BERT's 30,522 vocabulary entries. That takes a lot of training, and a word that never appears in the training text can never be predicted.
+A conventional classifier learns one output row per vocabulary entry. The [embedding probe](identifiability/probes.py) learns a map back to BERT’s input space, then ranks tokens by cosine similarity against all 30,522 embeddings. A least-squares fit initializes the map before training with cross-entropy.
 
-The new probes map a hidden state back into BERT's input embedding space and pick the closest token there. The embedding table is public and already covers the whole vocabulary, so only the map has to be learned. Looking up the nearest input embedding follows [Brunner et al. (2020)](https://arxiv.org/abs/1908.04211). Here the map starts from a least-squares fit and is then trained with cross-entropy.
+The plain version has **590,593 trainable parameters**. It recovered **78.8%** of the 4,096 DBpedia token occurrences whose IDs were absent from probe training. Adding contextual layers improved Wikipedia accuracy but reduced that unseen-token score to **56.5%**. The [training comparison](REPORT.md#what-changed-from-the-notebook) shows how much the original classifiers improved with the new training recipe alone.
 
-Better training explains part of the gain and the embedding table explains the rest. These are wrong tokens at layer 12, out of 1,416,015:
+## What the experiment measures
 
-| | Notebook's training | New training | New training + embedding table |
-|---|---|---|---|
-| Linear | 54,633 | 7,984 | 576 |
-| MLP | 9,591 | 2,106 | 473 |
+- **Depth.** Three probes made zero Wikipedia errors at layer 5. Errors increased at deeper layers.
+- **Scope.** The input is a sequence of token vectors from `bert-base-uncased`. Recovery of a passage from one pooled vector was outside the experiment. The tokenizer also discards case and accents.
+- **Evaluation.** Each configuration used one seed. [Token accuracy](identifiability/evaluation.py) excludes boundary tokens. Exact passage recovery includes them.
 
-New training means steps of 4,096 tokens mixed across articles, a higher learning rate and a cosine decay, for 4 epochs instead of 15.
+## Inspect the results
 
-## Results
+Run `python scripts/compare_probes.py` with Python 3.10+ to check token counts and compare error rates across Wikipedia, DBpedia and IMDB. It reads the saved JSON using only the standard library. The [experiment guide](REPORT.md#run-it) covers the CPU demo, GPU training and tests.
 
-Layer 12, Wikipedia test articles:
-
-| Probe, layer 12 | Trained weights | Accuracy | Wrong tokens | Passages with no error |
-|---|---|---|---|---|
-| Linear (notebook) | 23.5M | 96.142% | 54,633 | 3.5% |
-| MLP (notebook) | 31.3M | 99.323% | 9,591 | 29.0% |
-| Transformer (notebook) | 37.6M | 99.877% | 1,738 | 74.4% |
-| Linear, new training | 23.5M | 99.436% | 7,984 | 35.9% |
-| MLP, new training | 31.3M | 99.851% | 2,106 | 69.1% |
-| Embedding | 0.6M | 99.959% | 576 | 89.6% |
-| Embedding + MLP | 3.7M | 99.967% | 473 | 91.3% |
-| Embedding + context | 15.4M | 99.974% | 372 | 93.2% |
-| Embedding + free rows | 66.2M | 99.894% | 1,508 | 77.0% |
-
-Mistakes grow with depth. For the embedding + context probe:
-
-| Layer | Wikipedia wrong tokens | DBpedia wrong tokens | IMDB wrong tokens |
-|---|---|---|---|
-| 1 | 0 | 0 | 0 |
-| 5 | 0 | 580 | 9 |
-| 9 | 37 | 1,643 | 43 |
-| 12 | 372 | 1,914 | 227 |
-
-### Text unlike the training data
-
-All probes were trained on Wikipedia articles only. DBpedia abstracts are full of rare names, and IMDB reviews are informal.
-
-| Probe, layer 12 | Wikipedia | DBpedia | IMDB | DBpedia, unseen tokens |
-|---|---|---|---|---|
-| Linear (notebook) | 96.14% | 93.09% | 93.29% | 0.0% |
-| MLP (notebook) | 99.32% | 96.97% | 98.43% | 0.0% |
-| Transformer (notebook) | 99.88% | 97.97% | 99.56% | 0.0% |
-| Linear, new training | 99.44% | 97.22% | 98.85% | 0.0% |
-| MLP, new training | 99.85% | 97.80% | 99.59% | 0.0% |
-| Embedding | 99.96% | 99.58% | 99.88% | 78.8% |
-| Embedding + MLP | 99.97% | 99.21% | 99.90% | 57.2% |
-| Embedding + context | 99.97% | 99.22% | 99.92% | 56.5% |
-| Embedding + free rows | 99.89% | 98.07% | 99.66% | 0.0% |
-
-The last column covers the 4,096 DBpedia tokens whose vocabulary entry never appears in the training text. Probes with their own output rows get none of them. The plain embedding probe gets 79%, more than the larger versions, which fit the training vocabulary more closely. "Free rows" is an embedding probe with learned output rows added back, and it loses the ability again.
-
-![Share of unseen DBpedia tokens recovered, by layer](figures/unseen_tokens.png)
-
-## What this does and does not show
-
-- The probes read **one vector per token**. Systems that store token-level vectors, such as late-interaction search indexes, are the closest real case. Most vector databases store a single pooled vector per passage, which this project does not test. [Morris et al. (2023)](https://arxiv.org/abs/2310.06816) study that case.
-- The results are for `bert-base-uncased`. Capital letters and accents are lost in its tokenizer, before the first layer.
-- Each probe was trained once, with one seed. Small gaps, such as 473 against 372 errors, could change with another seed.
-- The notebook's probes were retrained here with its settings, except that tokens are shuffled across articles and the transformer ignores padding. The transformer matches the notebook's saved 99.88%. The linear and MLP probes come out slightly higher than its 94.7% and 99.2%.
-- `[CLS]` and `[SEP]` are left out of every score here. The notebook counted them.
-
-## Run it
-
-```bash
-pip install -r requirements.txt
-python scripts/full_run.py        # NVIDIA GPU with 12 GB, about 60 GB of disk
-python scripts/make_figures.py
-```
-
-The full run takes about four hours on an RTX 5070. It saves after every epoch and continues where it stopped. [`notebooks/full_run_colab.ipynb`](notebooks/full_run_colab.ipynb) does the same in Colab.
-
-For a small run without a GPU, on Wikipedia paragraphs from SQuAD:
-
-```bash
-python scripts/cache_states.py --source squad
-python scripts/run_probe.py --layer 12 --probe embedding
-```
-
-Either way, the trained probe can then read a sentence back from BERT's last layer:
-
-```bash
-python scripts/demo.py "Any sentence you like."
-```
-
-`pytest` runs the tests.
-
-| Path | Contents |
-|---|---|
-| `identifiability/` | Data loading, hidden states, probes, training and scoring |
-| `scripts/` | The steps above |
-| `results/full/` | Scores and training history for every probe |
-| `results/original_notebook.json` | The notebook's saved results |
-
-## Data
-
-Training and test articles are the notebook's own random draw from the English [Wikicorpus](https://www.cs.upc.edu/~nlp/wikicorpus/) (Reese et al., 2010): 20,000 for training, 5,000 for testing, each cut to 512 tokens. Seven test articles are empty and are skipped. The other test sets are 4,000 DBpedia abstracts and 1,000 IMDB reviews from fast.ai's public dataset bucket.
-
-## Authors
-
-The original notebook is by Ege Kabasakaloglu, Junji Qu, Deeraj Pothapragada and Derek Zhao. Its dataset loader is adapted from Hugging Face's Wikicorpus script, under the Apache 2.0 license.
+The [original 2025 notebook](notebooks/original_notebook.ipynb) is by Ege Kabasakaloglu, Junji Qu, Deeraj Pothapragada and Derek Zhao. The December 2026 rebuild adds embedding probes, training controls and cross-domain evaluation.

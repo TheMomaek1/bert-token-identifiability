@@ -19,9 +19,12 @@ RUNS += [(12, "transformer", None)]
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("--stream", action="store_true", help="for machines with less than about 24 GB of memory")
+parser.add_argument("--run-dir", type=Path, default=ROOT / "cache" / "full",
+                    help="directory for cached states, checkpoints and scores (default: cache/full)")
 args = parser.parse_args()
 
-cache, results = ROOT / "cache", ROOT / "results" / "full"
+# Keep fresh runs separate from the published scores and the smaller SQuAD demo.
+cache, results = args.run_dir / "states", args.run_dir / "results"
 if not (cache / "info.json").exists():
     subprocess.run([sys.executable, ROOT / "scripts" / "cache_states.py", "--source", "wikicorpus",
                     "--cache", cache], check=True)
